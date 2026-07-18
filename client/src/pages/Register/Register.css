@@ -1,0 +1,36 @@
+.input-group-text{
+    background:#fff;
+}
+
+.form-control:focus{
+    box-shadow:none;
+    border-color:#2563EB;
+}
+
+.btn-primary{
+    border-radius:10px;
+}
+
+.card{
+    animation:fadeUp .7s ease;
+}
+
+@keyframes fadeUp{
+
+    from{
+
+        opacity:0;
+
+        transform:translateY(40px);
+
+    }
+
+    to{
+
+        opacity:1;
+
+        transform:translateY(0);
+
+    }
+
+}
