@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import StatCard from "../../components/common/StatCard";
+import StatCard from "../../components/common/statCard";
 import {
   FaGlobe,
   FaCheckCircle,
