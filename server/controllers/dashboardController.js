@@ -1,44 +1,58 @@
 import Website from "../models/Website.js";
 
+// Dashboard Statistics
+
 export const getDashboardStats = async (req, res) => {
   try {
-    const userId = req.user.id;
+    const websites = await Website.find({
+      user: req.user._id,
+    });
 
-    const websites = await Website.find({ user: userId });
+    let safe = 0;
+    let defaced = 0;
+    let unavailable = 0;
+    let checking = 0;
 
-    const total = websites.length;
+    for (const website of websites) {
+      switch (website.status) {
+        case "Safe":
+          safe++;
+          break;
 
-    const safe = websites.filter(
-      (site) => site.status === "Safe"
-    ).length;
+        case "Defaced":
+          defaced++;
+          break;
 
-    const defaced = websites.filter(
-      (site) => site.status === "Defaced"
-    ).length;
+        case "Unavailable":
+          unavailable++;
+          break;
 
-    const lastScan =
-      websites.length > 0
-        ? websites.reduce((latest, site) => {
-            return new Date(site.lastChecked) >
-              new Date(latest.lastChecked)
-              ? site
-              : latest;
-          }).lastChecked
-        : null;
+        case "Checking":
+          checking++;
+          break;
 
-    res.json({
+        default:
+          break;
+      }
+    }
+
+    res.status(200).json({
       success: true,
-      total,
-      safe,
-      defaced,
-      lastScan,
+      stats: {
+        total: websites.length,
+        safe,
+        defaced,
+        unavailable,
+        checking,
+      },
+      websites,
     });
   } catch (error) {
-    console.error(error);
+    console.error("Dashboard Error:", error);
 
     res.status(500).json({
       success: false,
-      message: "Server Error",
+      message: "Unable to load dashboard",
     });
   }
 };

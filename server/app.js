@@ -1,37 +1,67 @@
 import express from "express";
 import cors from "cors";
+import dotenv from "dotenv";
+
 import authRoutes from "./routes/authRoutes.js";
-import authMiddleware from "./middleware/authMiddleware.js";
 import websiteRoutes from "./routes/websiteRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
+
+dotenv.config();
+
 const app = express();
 
-app.use(cors({
-    origin: process.env.CLIENT_URL,
-    credentials: true
-}));
+// Middlewares
+
+// Parse JSON
 app.use(express.json());
 
+// Parse Form Data
+app.use(express.urlencoded({ extended: true }));
+
+// CORS
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL,
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+
+// Health Check
+
 app.get("/", (req, res) => {
-  res.send("Website Defacement Monitor API is Running...");
+  res.json({
+    success: true,
+    message: "Website Defacement Monitor Backend is Running 🚀",
+  });
 });
-app.get("/api/profile", authMiddleware, (req, res) => {
 
-    res.json({
-        success: true,
-        message: "Protected Route",
-        user: req.user
-    });
+// API Routes
 
-});
 app.use("/api/auth", authRoutes);
+
 app.use("/api/websites", websiteRoutes);
+
 app.use("/api/dashboard", dashboardRoutes);
+
+// 404 Handler
 
 app.use((req, res) => {
   res.status(404).json({
     success: false,
-    message: "Route not found",
+    message: "API Route Not Found",
+  });
+});
+ 
+// Global Error Handler
+
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+
+  res.status(err.status || 500).json({
+    success: false,
+    message: err.message || "Internal Server Error",
   });
 });
 

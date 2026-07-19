@@ -13,7 +13,6 @@ const generateHash = (content) => {
 const extractImportantContent = (html) => {
   const $ = cheerio.load(html);
 
-  // Remove dynamic/unnecessary elements
   $("script").remove();
   $("style").remove();
   $("noscript").remove();
@@ -46,13 +45,39 @@ export const addWebsite = async (req, res) => {
       });
     }
 
-    // Fetch Website
-    const response = await axios.get(url);
+    // Validate URL
+    try {
+      new URL(url);
+    } catch {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Website URL",
+      });
+    }
 
-    // Clean HTML
+    // Prevent duplicate websites for same user
+    const existingWebsite = await Website.findOne({
+      user: req.user._id,
+      url,
+    });
+
+    if (existingWebsite) {
+      return res.status(400).json({
+        success: false,
+        message: "Website already exists",
+      });
+    }
+
+    // Fetch Website
+    const response = await axios.get(url, {
+      timeout: 10000,
+      headers: {
+        "User-Agent": "Mozilla/5.0",
+      },
+    });
+
     const cleanedContent = extractImportantContent(response.data);
 
-    // Generate Baseline Hash
     const hash = generateHash(cleanedContent);
 
     const website = await Website.create({
@@ -72,22 +97,25 @@ export const addWebsite = async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("Add Website Error:", error);
 
     res.status(500).json({
       success: false,
-      message: error.message,
+      message: error.message || "Unable to add website",
     });
   }
 };
 
+// ===========================
 // Get All Websites
+// ===========================
 export const getWebsites = async (req, res) => {
   try {
-
     const websites = await Website.find({
       user: req.user._id,
-    }).sort({ createdAt: -1 });
+    }).sort({
+      createdAt: -1,
+    });
 
     res.status(200).json({
       success: true,
@@ -96,14 +124,12 @@ export const getWebsites = async (req, res) => {
     });
 
   } catch (error) {
-
-    console.error(error);
+    console.error("Get Websites Error:", error);
 
     res.status(500).json({
       success: false,
       message: "Server Error",
     });
-
   }
 };
 
@@ -112,7 +138,6 @@ export const getWebsites = async (req, res) => {
 // ===========================
 export const checkWebsite = async (req, res) => {
   try {
-
     const website = await Website.findOne({
       _id: req.params.id,
       user: req.user._id,
@@ -125,19 +150,19 @@ export const checkWebsite = async (req, res) => {
       });
     }
 
-    // Save previous status
     const previousStatus = website.status;
 
-    // Fetch latest website
-    const response = await axios.get(website.url);
+    const response = await axios.get(website.url, {
+      timeout: 10000,
+      headers: {
+        "User-Agent": "Mozilla/5.0",
+      },
+    });
 
-    // Clean HTML
     const cleanedContent = extractImportantContent(response.data);
 
-    // Generate current hash
     const currentHash = generateHash(cleanedContent);
 
-    // Compare hashes
     website.currentHash = currentHash;
     website.lastChecked = new Date();
 
@@ -147,33 +172,37 @@ export const checkWebsite = async (req, res) => {
       website.status = "Defaced";
     }
 
-    // Send Email ONLY if Safe -> Defaced
+    // Email alert only when Safe -> Defaced
     if (
       previousStatus === "Safe" &&
-      website.status === "Defaced"
+      website.status === "Defaced" &&
+      process.env.EMAIL &&
+      process.env.EMAIL_PASSWORD
     ) {
+      try {
+        await transporter.sendMail({
+          from: process.env.EMAIL,
+          to: req.user.email,
+          subject: "⚠ Website Defacement Alert",
+          html: `
+            <h2>Website Defacement Detected</h2>
 
-      await transporter.sendMail({
-        from: process.env.EMAIL,
-        to: req.user.email,
-        subject: "⚠ Website Defacement Alert",
-        html: `
-          <h2>Website Defacement Detected</h2>
+            <p><strong>Website:</strong> ${website.websiteName}</p>
 
-          <p><strong>Website:</strong> ${website.websiteName}</p>
+            <p><strong>URL:</strong> ${website.url}</p>
 
-          <p><strong>URL:</strong> ${website.url}</p>
+            <p><strong>Status:</strong> Defaced</p>
 
-          <p><strong>Status:</strong> Defaced</p>
+            <p><strong>Detection Time:</strong> ${new Date().toLocaleString()}</p>
 
-          <p><strong>Detection Time:</strong> ${new Date().toLocaleString()}</p>
+            <hr>
 
-          <hr>
-
-          <p>Please verify your website immediately.</p>
-        `,
-      });
-
+            <p>Please verify your website immediately.</p>
+          `,
+        });
+      } catch (mailError) {
+        console.error("Email Error:", mailError);
+      }
     }
 
     await website.save();
@@ -185,21 +214,23 @@ export const checkWebsite = async (req, res) => {
     });
 
   } catch (error) {
-
-    console.error(error);
+    console.error("Check Website Error:", error);
 
     res.status(500).json({
       success: false,
-      message: error.message,
+      message: error.message || "Unable to check website",
     });
-
   }
 };
+
+// ===========================
+// Delete Website
+// ===========================
 export const deleteWebsite = async (req, res) => {
   try {
     const website = await Website.findOne({
       _id: req.params.id,
-      user: req.user.id,
+      user: req.user._id,
     });
 
     if (!website) {
@@ -209,14 +240,15 @@ export const deleteWebsite = async (req, res) => {
       });
     }
 
-    await Website.findByIdAndDelete(req.params.id);
+    await website.deleteOne();
 
-    res.json({
+    res.status(200).json({
       success: true,
       message: "Website deleted successfully",
     });
+
   } catch (error) {
-    console.error(error);
+    console.error("Delete Website Error:", error);
 
     res.status(500).json({
       success: false,

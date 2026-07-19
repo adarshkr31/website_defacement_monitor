@@ -20,17 +20,6 @@ const websiteSchema = new mongoose.Schema(
       trim: true,
     },
 
-    email: {
-      type: String,
-      required: true,
-    },
-
-    status: {
-      type: String,
-      enum: ["Safe", "Defaced", "Checking"],
-      default: "Checking",
-    },
-
     baselineHash: {
       type: String,
       default: "",
@@ -41,16 +30,30 @@ const websiteSchema = new mongoose.Schema(
       default: "",
     },
 
-    lastChecked: {
-      type: Date,
+    status: {
+      type: String,
+      enum: ["Safe", "Defaced", "Checking", "Unavailable"],
+      default: "Safe",
     },
 
-    lastModified: {
+    lastChecked: {
       type: Date,
+      default: Date.now,
     },
   },
   {
     timestamps: true,
+  }
+);
+
+// Prevent duplicate websites for the same user
+websiteSchema.index(
+  {
+    user: 1,
+    url: 1,
+  },
+  {
+    unique: true,
   }
 );
 
