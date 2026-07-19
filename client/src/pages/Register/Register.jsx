@@ -1,299 +1,123 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import {
-  FaUser,
-  FaEnvelope,
-  FaLock,
-  FaEye,
-  FaEyeSlash,
-} from "react-icons/fa";
+import { useNavigate, Link } from "react-router-dom";
+import { registerUser } from "../../services/authService";
 
-import AuthLayout from "../../components/auth/AuthLayout";
-import "./Register.css";
-
-function Register() {
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
+const Register = () => {
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
     password: "",
     confirmPassword: "",
-    acceptTerms: false,
   });
 
-  const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-
     setFormData({
       ...formData,
-      [name]: type === "checkbox" ? checked : value,
+      [e.target.name]: e.target.value,
     });
   };
 
-  const validate = () => {
-    const newErrors = {};
-
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = "Full name is required";
-    }
-
-    if (!formData.email.trim()) {
-      newErrors.email = "Email is required";
-    } else if (
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)
-    ) {
-      newErrors.email = "Enter a valid email";
-    }
-
-    if (!formData.password) {
-      newErrors.password = "Password is required";
-    } else if (formData.password.length < 6) {
-      newErrors.password =
-        "Password must be at least 6 characters";
-    }
-
-    if (formData.confirmPassword !== formData.password) {
-      newErrors.confirmPassword =
-        "Passwords do not match";
-    }
-
-    if (!formData.acceptTerms) {
-      newErrors.acceptTerms =
-        "Please accept Terms & Conditions";
-    }
-
-    setErrors(newErrors);
-
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!validate()) return;
+    if (
+      !formData.fullName ||
+      !formData.email ||
+      !formData.password ||
+      !formData.confirmPassword
+    ) {
+      alert("Please fill all fields.");
+      return;
+    }
 
-    setLoading(true);
+    if (formData.password !== formData.confirmPassword) {
+      alert("Passwords do not match.");
+      return;
+    }
 
-    console.log(formData);
+    try {
+      setLoading(true);
 
-    setTimeout(() => {
+      const response = await registerUser({
+        name: formData.fullName,
+        email: formData.email,
+        password: formData.password,
+      });
+
+      if (response.data.success) {
+        localStorage.setItem("token", response.data.token);
+
+        alert("Registration Successful!");
+
+        navigate("/dashboard");
+      }
+    } catch (error) {
+      console.error(error);
+
+      alert(
+        error.response?.data?.message ||
+          "Registration failed. Please try again."
+      );
+    } finally {
       setLoading(false);
-      alert("Frontend Registration Successful");
-    }, 1500);
+    }
   };
 
   return (
-    <AuthLayout
-      title="Create Account"
-      subtitle="Register to start monitoring your websites."
-    >
+    <div className="register-container">
+      <h2>Create Account</h2>
+
       <form onSubmit={handleSubmit}>
+        <input
+          type="text"
+          name="fullName"
+          placeholder="Full Name"
+          value={formData.fullName}
+          onChange={handleChange}
+          required
+        />
 
-        {/* Full Name */}
+        <input
+          type="email"
+          name="email"
+          placeholder="Email"
+          value={formData.email}
+          onChange={handleChange}
+          required
+        />
 
-        <div className="mb-3">
-          <label className="form-label">
-            Full Name
-          </label>
+        <input
+          type="password"
+          name="password"
+          placeholder="Password"
+          value={formData.password}
+          onChange={handleChange}
+          required
+        />
 
-          <div className="input-group">
-            <span className="input-group-text">
-              <FaUser />
-            </span>
+        <input
+          type="password"
+          name="confirmPassword"
+          placeholder="Confirm Password"
+          value={formData.confirmPassword}
+          onChange={handleChange}
+          required
+        />
 
-            <input
-              type="text"
-              name="fullName"
-              value={formData.fullName}
-              onChange={handleChange}
-              className="form-control"
-              placeholder="Enter your name"
-            />
-          </div>
-
-          {errors.fullName && (
-            <small className="text-danger">
-              {errors.fullName}
-            </small>
-          )}
-        </div>
-
-        {/* Email */}
-
-        <div className="mb-3">
-          <label className="form-label">
-            Email
-          </label>
-
-          <div className="input-group">
-            <span className="input-group-text">
-              <FaEnvelope />
-            </span>
-
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              className="form-control"
-              placeholder="Enter your email"
-            />
-          </div>
-
-          {errors.email && (
-            <small className="text-danger">
-              {errors.email}
-            </small>
-          )}
-        </div>
-
-        {/* Password */}
-
-        <div className="mb-3">
-          <label className="form-label">
-            Password
-          </label>
-
-          <div className="input-group">
-
-            <span className="input-group-text">
-              <FaLock />
-            </span>
-
-            <input
-              type={showPassword ? "text" : "password"}
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              className="form-control"
-            />
-
-            <button
-              type="button"
-              className="btn btn-outline-secondary"
-              onClick={() =>
-                setShowPassword(!showPassword)
-              }
-            >
-              {showPassword ? (
-                <FaEyeSlash />
-              ) : (
-                <FaEye />
-              )}
-            </button>
-
-          </div>
-
-          {errors.password && (
-            <small className="text-danger">
-              {errors.password}
-            </small>
-          )}
-        </div>
-
-        {/* Confirm Password */}
-
-        <div className="mb-3">
-
-          <label className="form-label">
-            Confirm Password
-          </label>
-
-          <div className="input-group">
-
-            <span className="input-group-text">
-              <FaLock />
-            </span>
-
-            <input
-              type={showConfirm ? "text" : "password"}
-              name="confirmPassword"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              className="form-control"
-            />
-
-            <button
-              type="button"
-              className="btn btn-outline-secondary"
-              onClick={() =>
-                setShowConfirm(!showConfirm)
-              }
-            >
-              {showConfirm ? (
-                <FaEyeSlash />
-              ) : (
-                <FaEye />
-              )}
-            </button>
-
-          </div>
-
-          {errors.confirmPassword && (
-            <small className="text-danger">
-              {errors.confirmPassword}
-            </small>
-          )}
-        </div>
-
-        {/* Terms */}
-
-        <div className="form-check mb-3">
-
-          <input
-            className="form-check-input"
-            type="checkbox"
-            name="acceptTerms"
-            checked={formData.acceptTerms}
-            onChange={handleChange}
-            id="terms"
-          />
-
-          <label
-            className="form-check-label"
-            htmlFor="terms"
-          >
-            I accept the Terms & Conditions
-          </label>
-
-        </div>
-
-        {errors.acceptTerms && (
-          <small className="text-danger d-block mb-3">
-            {errors.acceptTerms}
-          </small>
-        )}
-
-        <button
-          className="btn btn-primary w-100"
-          disabled={loading}
-        >
-          {loading
-            ? "Creating Account..."
-            : "Register"}
+        <button type="submit" disabled={loading}>
+          {loading ? "Registering..." : "Register"}
         </button>
-
-        <p className="text-center mt-4">
-
-          Already have an account?
-
-          <Link
-            to="/login"
-            className="ms-2 text-decoration-none fw-bold"
-          >
-            Login
-          </Link>
-
-        </p>
-
       </form>
-    </AuthLayout>
+
+      <p>
+        Already have an account? <Link to="/login">Login</Link>
+      </p>
+    </div>
   );
-}
+};
 
 export default Register;
