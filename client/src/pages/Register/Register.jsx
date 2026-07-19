@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { registerUser } from "../../services/authService";
+import "./Register.css";
 
 const Register = () => {
   const navigate = useNavigate();
@@ -15,22 +16,27 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
+    setFormData((prev) => ({
+      ...prev,
       [e.target.name]: e.target.value,
-    });
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (
-      !formData.fullName ||
-      !formData.email ||
+      !formData.fullName.trim() ||
+      !formData.email.trim() ||
       !formData.password ||
       !formData.confirmPassword
     ) {
       alert("Please fill all fields.");
+      return;
+    }
+
+    if (formData.password.length < 6) {
+      alert("Password must be at least 6 characters.");
       return;
     }
 
@@ -48,18 +54,21 @@ const Register = () => {
         password: formData.password,
       });
 
-      if (response.data.success) {
-        localStorage.setItem("token", response.data.token);
+      if (response.success) {
+        localStorage.setItem("token", response.token);
 
-        alert("Registration Successful!");
+        alert(response.message || "Registration Successful");
 
         navigate("/dashboard");
+      } else {
+        alert(response.message || "Registration failed.");
       }
     } catch (error) {
-      console.error(error);
+      console.error("Registration Error:", error);
 
       alert(
         error.response?.data?.message ||
+          error.message ||
           "Registration failed. Please try again."
       );
     } finally {
@@ -114,7 +123,10 @@ const Register = () => {
       </form>
 
       <p>
-        Already have an account? <Link to="/login">Login</Link>
+        Already have an account?{" "}
+        <Link to="/login">
+          Login
+        </Link>
       </p>
     </div>
   );

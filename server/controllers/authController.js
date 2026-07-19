@@ -110,10 +110,10 @@ export const login = async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+  console.error(error);
 
-    res.status(500).json({
-      message: "Server Error",
-    });
-  }
-};
+  console.log(error.response?.data);
+
+  alert(error.response?.data?.message);
+ }
+}

@@ -33,7 +33,7 @@ const extractImportantContent = (html) => {
 };
 
 // Run every 5 minutes
-cron.schedule("*/5 * * * *", async () => {
+cron.schedule("*/2 * * * *", async () => {
   console.log("Running Website Monitor...");
 
   try {
