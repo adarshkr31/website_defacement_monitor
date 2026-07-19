@@ -77,59 +77,62 @@ const Register = () => {
   };
 
   return (
-    <div className="register-container">
-      <h2>Create Account</h2>
+<div className="register-container">
 
-      <form onSubmit={handleSubmit}>
-        <input
-          type="text"
-          name="fullName"
-          placeholder="Full Name"
-          value={formData.fullName}
-          onChange={handleChange}
-          required
-        />
+{/*<h2>🛡 Website Defacement Monitor</h2>*/}
+<h2 style={{ color: "red", fontSize: "50px" }}>
+  THIS IS THE REGISTER PAGE
+</h2>
 
-        <input
-          type="email"
-          name="email"
-          placeholder="Email"
-          value={formData.email}
-          onChange={handleChange}
-          required
-        />
+<form onSubmit={handleSubmit}>
 
-        <input
-          type="password"
-          name="password"
-          placeholder="Password"
-          value={formData.password}
-          onChange={handleChange}
-          required
-        />
+<input
+type="text"
+name="fullName"
+placeholder="👤 Full Name"
+value={formData.fullName}
+onChange={handleChange}
+/>
 
-        <input
-          type="password"
-          name="confirmPassword"
-          placeholder="Confirm Password"
-          value={formData.confirmPassword}
-          onChange={handleChange}
-          required
-        />
+<input
+type="email"
+name="email"
+placeholder="📧 Email Address"
+value={formData.email}
+onChange={handleChange}
+/>
 
-        <button type="submit" disabled={loading}>
-          {loading ? "Registering..." : "Register"}
-        </button>
-      </form>
+<input
+type="password"
+name="password"
+placeholder="🔒 Password"
+value={formData.password}
+onChange={handleChange}
+/>
 
-      <p>
-        Already have an account?{" "}
-        <Link to="/login">
-          Login
-        </Link>
-      </p>
-    </div>
-  );
-};
+<input
+type="password"
+name="confirmPassword"
+placeholder="🔒 Confirm Password"
+value={formData.confirmPassword}
+onChange={handleChange}
+/>
 
+<button type="submit" disabled={loading}>
+{loading ? "Creating Account..." : "Create Account"}
+</button>
+
+</form>
+
+<p>
+Already have an account?
+{" "}
+<Link to="/login">
+Login
+</Link>
+</p>
+
+</div>
+);
+}
 export default Register;
