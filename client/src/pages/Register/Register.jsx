@@ -79,10 +79,8 @@ const Register = () => {
   return (
 <div className="register-container">
 
-{/*<h2>🛡 Website Defacement Monitor</h2>*/}
-<h2 style={{ color: "red", fontSize: "50px" }}>
-  THIS IS THE REGISTER PAGE
-</h2>
+<h2>🛡 Website Defacement Monitor</h2>
+
 
 <form onSubmit={handleSubmit}>
 
