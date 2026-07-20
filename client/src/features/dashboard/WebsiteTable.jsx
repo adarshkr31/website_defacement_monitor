@@ -11,7 +11,13 @@ function WebsiteTable() {
   const [websites, setWebsites] = useState([]);
 
   useEffect(() => {
+  loadWebsites();
+
+  const interval = setInterval(() => {
     loadWebsites();
+  }, 5000); // Refresh every 5 seconds
+
+  return () => clearInterval(interval);
   }, []);
 
   const loadWebsites = async () => {

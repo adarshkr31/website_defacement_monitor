@@ -17,7 +17,16 @@ function SummaryCards() {
   });
 
   useEffect(() => {
+  // Load immediately
+  loadStats();
+
+  // Refresh every 5 seconds
+  const interval = setInterval(() => {
     loadStats();
+  }, 5000);
+
+  // Cleanup on unmount
+  return () => clearInterval(interval);
   }, []);
 
   const loadStats = async () => {
